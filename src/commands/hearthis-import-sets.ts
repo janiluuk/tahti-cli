@@ -159,8 +159,9 @@ export async function runHearthisImportSets(
     const embedSummary = await runHearthisImportEmbeds(config, {
       dryRun: false,
       json: false,
+      log,
     });
-    log(embedSummary);
+    log(embedSummary.output);
   }
 
   const { sets } = await fetchHearthisUserSets(handle);

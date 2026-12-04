@@ -7,13 +7,13 @@ Inspired by [antiwork/gumroad-cli](https://github.com/antiwork/gumroad-cli).
 
 ## Related repositories
 
-| Repo | Role |
-| ---- | ---- |
-| **[janiluuk/tahti-cli](https://github.com/janiluuk/tahti-cli)** (this repo) | Standalone CLI package and docs |
-| **[janiluuk/tahti-org](https://github.com/janiluuk/tahti-org)** | Tahti API, workers, studio web (`apps/api`, `apps/web`) — the HTTP API this CLI calls |
-| **[janiluuk/tahti-player](https://github.com/janiluuk/tahti-player)** | Tahti Player (desktop/web). Active CLI development is also mirrored in [`packages/tahti-cli`](https://github.com/janiluuk/tahti-player/tree/main/packages/tahti-cli) until the split is finished |
-| **[janiluuk/tahti-registry](https://github.com/janiluuk/tahti-registry)** | Official plugin/theme Store catalog (`plugins.json`) |
-| **[janiluuk/tahti-radio-discord-bot](https://github.com/janiluuk/tahti-radio-discord-bot)** | 24/7 Discord voice bot for Tahti Radio (not an HTTP CLI target) |
+| Repo                                                                                        | Role                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **[janiluuk/tahti-cli](https://github.com/janiluuk/tahti-cli)** (this repo)                 | Standalone CLI package and docs                                                                                                                                                                  |
+| **[janiluuk/tahti-org](https://github.com/janiluuk/tahti-org)**                             | Tahti API, workers, studio web (`apps/api`, `apps/web`) — the HTTP API this CLI calls                                                                                                            |
+| **[janiluuk/tahti-player](https://github.com/janiluuk/tahti-player)**                       | Tahti Player (desktop/web). Active CLI development is also mirrored in [`packages/tahti-cli`](https://github.com/janiluuk/tahti-player/tree/main/packages/tahti-cli) until the split is finished |
+| **[janiluuk/tahti-registry](https://github.com/janiluuk/tahti-registry)**                   | Official plugin/theme Store catalog (`plugins.json`)                                                                                                                                             |
+| **[janiluuk/tahti-radio-discord-bot](https://github.com/janiluuk/tahti-radio-discord-bot)** | 24/7 Discord voice bot for Tahti Radio (not an HTTP CLI target)                                                                                                                                  |
 
 Product / mission docs live in tahti-org (`docs/CONSTITUTION.md`,
 `docs/AGENT.md`). Streaming architecture:
@@ -86,36 +86,36 @@ Opens a full-screen TUI (blessed). Needs a real terminal (TTY), not a pipe.
 
 ### Layout
 
-| Pane | Contents |
-| ---- | -------- |
-| **Left — Nav** | Library · Search · Radio · Queue |
-| **Main — List** | Items for the selected nav pane |
+| Pane                     | Contents                                   |
+| ------------------------ | ------------------------------------------ |
+| **Left — Nav**           | Library · Search · Radio · Queue           |
+| **Main — List**          | Items for the selected nav pane            |
 | **Bottom — Now playing** | Title, artist, play/pause, time (from mpv) |
 
 ### What each pane does
 
-| Pane | Source | Play |
-| ---- | ------ | ---- |
-| **Library** | `GET /api/me/sound` | Presigned URL via `GET /api/me/sound/:id/editor/source` → mpv |
-| **Search** | Public `GET /api/v1/search/tracks` | Only if the row already has a stream URL (usually none — browse titles, play owned tracks from Library) |
-| **Radio** | Tahti Radio HLS (`GET /api/channels/tahti-radio`) + enabled internet-radio presets (`GET /api/v1/internet-radio/presets/enabled`) | Live stream in mpv; clears the progressive queue |
-| **Queue** | In-memory queue for this session | Enter plays the selected row |
+| Pane        | Source                                                                                                                            | Play                                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Library** | `GET /api/me/sound`                                                                                                               | Presigned URL via `GET /api/me/sound/:id/editor/source` → mpv                                           |
+| **Search**  | Public `GET /api/v1/search/tracks`                                                                                                | Only if the row already has a stream URL (usually none — browse titles, play owned tracks from Library) |
+| **Radio**   | Tahti Radio HLS (`GET /api/channels/tahti-radio`) + enabled internet-radio presets (`GET /api/v1/internet-radio/presets/enabled`) | Live stream in mpv; clears the progressive queue                                                        |
+| **Queue**   | In-memory queue for this session                                                                                                  | Enter plays the selected row                                                                            |
 
 ### Keys
 
-| Key | Action |
-| --- | ------ |
-| `Tab` | Focus nav ↔ list |
-| `↑` / `↓` or `k` / `j` | Move selection |
-| `Enter` | Play selection (from Library, also queues the rest below) |
-| `a` | Add selection to queue (tracks only; not live radio) |
-| `c` | Clear queue |
-| `Space` | Play / pause |
-| `n` / `p` | Next / previous (queue) |
-| `←` / `→` | Seek −5s / +5s |
-| `/` | Focus search query (switches to Search) |
-| `?` | Help overlay |
-| `q` or `Ctrl+C` | Quit (stops mpv) |
+| Key                    | Action                                                    |
+| ---------------------- | --------------------------------------------------------- |
+| `Tab`                  | Focus nav ↔ list                                          |
+| `↑` / `↓` or `k` / `j` | Move selection                                            |
+| `Enter`                | Play selection (from Library, also queues the rest below) |
+| `a`                    | Add selection to queue (tracks only; not live radio)      |
+| `c`                    | Clear queue                                               |
+| `Space`                | Play / pause                                              |
+| `n` / `p`              | Next / previous (queue)                                   |
+| `←` / `→`              | Seek −5s / +5s                                            |
+| `/`                    | Focus search query (switches to Search)                   |
+| `?`                    | Help overlay                                              |
+| `q` or `Ctrl+C`        | Quit (stops mpv)                                          |
 
 ### Shell tips
 
@@ -131,43 +131,43 @@ Opens a full-screen TUI (blessed). Needs a real terminal (TTY), not a pipe.
 Every command accepts `--help`. Most accept `--json` (raw API body). Tables use
 aligned columns; `-` for empty values.
 
-| Command | API | Notes |
-| ------- | --- | ----- |
-| `tahti whoami [--json]` | `GET /api/auth/me` | No email in table output |
-| `tahti login [--token <token>]` / `tahti logout` | `GET /api/auth/me` | Saves the checked token to `~/.config/tahti/config.json` (mode 600); `TAHTI_API_TOKEN` still wins |
-| `tahti library list [--sort <order>] [--json]` | `GET /api/me/sound` | sort: `newest`, `oldest`, `title`, `duration`, `bpm`, `genre` |
-| `tahti library show <id> [--json]` | `GET /api/me/sound/:id` | |
-| `tahti library edit <id> <field flags> [--json]` | `PATCH /api/me/sound/:id` | `--title`, `--description`, `--genre`, `--tags`, `--bpm`, `--key`, `--public`/`--private`, `--downloads on\|off`; needs **write** scope |
-| `tahti library delete <id> --yes` | `DELETE /api/me/sound/:id` | Names the sound and stops without `--yes`; needs **write** scope |
-| `tahti library download <id> [--out <dir>] [--force] [--url] [--json]` | `GET /api/me/sound/:id/download` | Saves the original; `--url` prints the signed link |
-| `tahti library processing [--wait] [--timeout <s>] [--json]` | `GET /api/me/sound/processing` | `--wait` polls every 5 s; exits 1 after `--timeout` |
-| `tahti releases list [--page] [--limit] [--json]` | `GET /api/me/releases` | |
-| `tahti releases show <id> [--json]` | `GET /api/me/releases/:id` | Tracklist; no audio URLs in table |
-| `tahti search <query> [--page] [--limit] [--json]` | `GET /api/v1/search/tracks` | Public; never sends the token |
-| `tahti import <folder> [--recursive] [--dry-run] [--force] [--ignore-tags] [--json]` | uploads prepare/complete | Title, artist, genre, BPM from MP3/FLAC tags; uploads are public by default; needs **write** scope |
-| `tahti notifications list [--limit <n>] [--unread] [--json]` | `GET /api/me/notifications` | Unread marked `*`, unread total below; `--limit` 1-50 |
-| `tahti notifications read <id> \| --all` | `PATCH /api/me/notifications/:id/read`, `POST /api/me/notifications/read-all` | Needs **write** scope; `--all` leaves sticky notices |
-| `tahti stats [--range <days>] [--json]` | `GET /api/me/stats/summary`, `GET /api/me/stats/top-tracks` | `--range` `1`, `7`, `30`, `all` (top tracks only) |
-| `tahti purchases [--json]` | `GET /api/me/purchases` | Amounts in EUR |
-| `tahti blocks list` / `add <username>` / `remove <username>` | `/api/me/blocks` | add/remove need **write** scope |
-| `tahti mentions [--limit <n>] [--json]` | `GET /api/me/mentions` | `--limit` 1-50 |
-| `tahti messages list [--json]` / `messages send <username> <message...>` | `/api/me/messages/conversations` | send needs **write** scope |
-| `tahti feed [--limit <n>] [--json]` | `GET /api/me/feed` | Posts, tracks, releases from artists you follow |
-| `tahti likes [--limit <n>] [--json]` | `GET /api/me/likes` | Tracks you loved; `--limit` 1-100 |
-| `tahti stash list [--page] [--limit] [--json]` | `GET /api/me/stash` | No share links in the table |
-| `tahti collections list [--json]` | `GET /api/me/collections` | |
-| `tahti collections show <slug> [--json]` | `GET /api/me/collections/:slug` | No signed audio URLs in table |
-| `tahti collections add <slug> [<sound-id>...] [--release <id>]` / `collections remove <slug> <#>` | `/api/me/collections/:slug/items` | One row per item; needs **write** scope |
-| `tahti channel [<slug>] [--json]` | `GET /api/channels/:slug` | Live state, now playing, next broadcast; public with a slug |
-| `tahti hearthis sets [--json]` | `GET /api/v1/imports/hearthis/me-sets` | Needs hearthis handle on profile |
-| `tahti hearthis set <permalink-or-url> [--json]` | set tracks | |
-| `tahti hearthis download-set <permalink-or-url> [--out <dir>] [--dry-run] [--force] [--json]` | + hearthis `download_url` | Layout: `Artist/Album (year)/NN - Track.ext` |
-| `tahti hearthis release <url>` / `collection <url>` / `import-sets --from-user <handle>` | download + upload + release/collection | Shared ledger; needs **write** |
-| `tahti hearthis import-embeds` / `sync-artwork` | localize embeds / cover art | Needs **write** |
-| `tahti collections create <name>` | `POST /api/me/collections` | Needs **write** |
-| `tahti releases create` / `edit` / `add-tracks` | `/api/me/releases` | Needs **write** |
-| `tahti sounds upload <file>` | uploads prepare/complete | Needs **write** |
-| `tahti shell` | library / search / likes / radio + mpv | See cheatsheet above |
+| Command                                                                                           | API                                                                           | Notes                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `tahti whoami [--json]`                                                                           | `GET /api/auth/me`                                                            | No email in table output                                                                                                                |
+| `tahti login [--token <token>]` / `tahti logout`                                                  | `GET /api/auth/me`                                                            | Saves the checked token to `~/.config/tahti/config.json` (mode 600); `TAHTI_API_TOKEN` still wins                                       |
+| `tahti library list [--sort <order>] [--json]`                                                    | `GET /api/me/sound`                                                           | sort: `newest`, `oldest`, `title`, `duration`, `bpm`, `genre`                                                                           |
+| `tahti library show <id> [--json]`                                                                | `GET /api/me/sound/:id`                                                       |                                                                                                                                         |
+| `tahti library edit <id> <field flags> [--json]`                                                  | `PATCH /api/me/sound/:id`                                                     | `--title`, `--description`, `--genre`, `--tags`, `--bpm`, `--key`, `--public`/`--private`, `--downloads on\|off`; needs **write** scope |
+| `tahti library delete <id> --yes`                                                                 | `DELETE /api/me/sound/:id`                                                    | Names the sound and stops without `--yes`; needs **write** scope                                                                        |
+| `tahti library download <id> [--out <dir>] [--force] [--url] [--json]`                            | `GET /api/me/sound/:id/download`                                              | Saves the original; `--url` prints the signed link                                                                                      |
+| `tahti library processing [--wait] [--timeout <s>] [--json]`                                      | `GET /api/me/sound/processing`                                                | `--wait` polls every 5 s; exits 1 after `--timeout`                                                                                     |
+| `tahti releases list [--page] [--limit] [--json]`                                                 | `GET /api/me/releases`                                                        |                                                                                                                                         |
+| `tahti releases show <id> [--json]`                                                               | `GET /api/me/releases/:id`                                                    | Tracklist; no audio URLs in table                                                                                                       |
+| `tahti search <query> [--page] [--limit] [--json]`                                                | `GET /api/v1/search/tracks`                                                   | Public; never sends the token                                                                                                           |
+| `tahti import <folder> [--recursive] [--dry-run] [--force] [--ignore-tags] [--json]`              | uploads prepare/complete                                                      | Title, artist, genre, BPM from MP3/FLAC tags; uploads are public by default; needs **write** scope                                      |
+| `tahti notifications list [--limit <n>] [--unread] [--json]`                                      | `GET /api/me/notifications`                                                   | Unread marked `*`, unread total below; `--limit` 1-50                                                                                   |
+| `tahti notifications read <id> \| --all`                                                          | `PATCH /api/me/notifications/:id/read`, `POST /api/me/notifications/read-all` | Needs **write** scope; `--all` leaves sticky notices                                                                                    |
+| `tahti stats [--range <days>] [--json]`                                                           | `GET /api/me/stats/summary`, `GET /api/me/stats/top-tracks`                   | `--range` `1`, `7`, `30`, `all` (top tracks only)                                                                                       |
+| `tahti purchases [--json]`                                                                        | `GET /api/me/purchases`                                                       | Amounts in EUR                                                                                                                          |
+| `tahti blocks list` / `add <username>` / `remove <username>`                                      | `/api/me/blocks`                                                              | add/remove need **write** scope                                                                                                         |
+| `tahti mentions [--limit <n>] [--json]`                                                           | `GET /api/me/mentions`                                                        | `--limit` 1-50                                                                                                                          |
+| `tahti messages list [--json]` / `messages send <username> <message...>`                          | `/api/me/messages/conversations`                                              | send needs **write** scope                                                                                                              |
+| `tahti feed [--limit <n>] [--json]`                                                               | `GET /api/me/feed`                                                            | Posts, tracks, releases from artists you follow                                                                                         |
+| `tahti likes [--limit <n>] [--json]`                                                              | `GET /api/me/likes`                                                           | Tracks you loved; `--limit` 1-100                                                                                                       |
+| `tahti stash list [--page] [--limit] [--json]`                                                    | `GET /api/me/stash`                                                           | No share links in the table                                                                                                             |
+| `tahti collections list [--json]`                                                                 | `GET /api/me/collections`                                                     |                                                                                                                                         |
+| `tahti collections show <slug> [--json]`                                                          | `GET /api/me/collections/:slug`                                               | No signed audio URLs in table                                                                                                           |
+| `tahti collections add <slug> [<sound-id>...] [--release <id>]` / `collections remove <slug> <#>` | `/api/me/collections/:slug/items`                                             | One row per item; needs **write** scope                                                                                                 |
+| `tahti channel [<slug>] [--json]`                                                                 | `GET /api/channels/:slug`                                                     | Live state, now playing, next broadcast; public with a slug                                                                             |
+| `tahti hearthis sets [--json]`                                                                    | `GET /api/v1/imports/hearthis/me-sets`                                        | Needs hearthis handle on profile                                                                                                        |
+| `tahti hearthis set <permalink-or-url> [--json]`                                                  | set tracks                                                                    |                                                                                                                                         |
+| `tahti hearthis download-set <permalink-or-url> [--out <dir>] [--dry-run] [--force] [--json]`     | + hearthis `download_url`                                                     | Layout: `Artist/Album (year)/NN - Track.ext`                                                                                            |
+| `tahti hearthis release <url>` / `collection <url>` / `import-sets --from-user <handle>`          | download + upload + release/collection                                        | Shared ledger; needs **write**                                                                                                          |
+| `tahti hearthis import-embeds` / `sync-artwork`                                                   | replace embeds with original audio / cover art                                | Needs **write**; `--content-type`, `--match`, `--wait`, `--json`                                                                        |
+| `tahti collections create <name>`                                                                 | `POST /api/me/collections`                                                    | Needs **write**                                                                                                                         |
+| `tahti releases create` / `edit` / `add-tracks`                                                   | `/api/me/releases`                                                            | Needs **write**                                                                                                                         |
+| `tahti sounds upload <file>`                                                                      | uploads prepare/complete                                                      | Needs **write**                                                                                                                         |
+| `tahti shell`                                                                                     | library / search / likes / radio + mpv                                        | See cheatsheet above                                                                                                                    |
 
 ### Examples
 
@@ -195,6 +195,19 @@ upload — often WAV/FLAC), never the compressed stream preview.
 `import-sets` is resumable (retries while uploads process; localizes embeds
 that lack a page URL via the Set track URL).
 
+Replace existing hearthis.at embeds with the original downloadable file
+(same sound id — likes and collections stay):
+
+```bash
+# Preview DJ sets that are still embeds
+tahti hearthis import-embeds --content-type DJ_SET --dry-run --json
+
+# Queue originals on the server, wait up to an hour, fail the script if any hang
+tahti hearthis import-embeds --content-type DJ_SET --wait 3600 --json
+```
+
+Exit code `1` when any row failed, is missing a page URL, or `--wait` timed out.
+
 ### import
 
 Uploads each audio file (mp3, flac, wav, aiff, m4a, aac, ogg, opus) as a new
@@ -205,14 +218,14 @@ unless `--force`. `--dry-run` lists only. Exit code `1` if any file failed.
 
 ## Errors
 
-| Situation | Message |
-| --------- | ------- |
-| No `TAHTI_API_TOKEN` (except `search`) | Missing API token… |
-| 401 / 403 | Token invalid or missing scope… |
-| 404 | API message (e.g. Sound item not found) |
-| Network failure | Could not reach the Tahti API at \<url\>… |
-| `tahti shell` without TTY | Needs an interactive terminal |
-| `tahti shell` without mpv | Install mpv… |
+| Situation                              | Message                                   |
+| -------------------------------------- | ----------------------------------------- |
+| No `TAHTI_API_TOKEN` (except `search`) | Missing API token…                        |
+| 401 / 403                              | Token invalid or missing scope…           |
+| 404                                    | API message (e.g. Sound item not found)   |
+| Network failure                        | Could not reach the Tahti API at \<url\>… |
+| `tahti shell` without TTY              | Needs an interactive terminal             |
+| `tahti shell` without mpv              | Install mpv…                              |
 
 All errors exit with status `1`.
 
