@@ -444,27 +444,45 @@ scope. Exits with 1 when any file fails.
   },
   {
     path: ['hearthis', 'import-embeds'],
-    usage: 'tahti hearthis import-embeds [--dry-run] [--limit <n>] [--json]',
-    summary: 'Replace the hearthis.at embeds in your library with real uploads',
+    usage:
+      'tahti hearthis import-embeds [--content-type DJ_SET|TRACK|…] [--match <regex>] [--dry-run] [--limit <n>] [--wait <seconds>] [--json]',
+    summary:
+      'Replace the hearthis.at embeds in your library with original uploads',
     details: `Lists every sound in your library that is still a hearthis.at embed and asks
-Tahti to download its audio from hearthis.at and attach it, so the sound becomes
-a real upload (same sound: plays, likes and collections stay). Downloads run in
-the background; each sound switches over when its file is in.
+Tahti to download the original audio from hearthis.at (download_url — WAV/FLAC
+when the artist enabled downloads) and attach it, so the sound becomes a real
+upload. Same sound id: plays, likes and collections stay. Downloads run on the
+server; each sound switches over when its file is in. Long sets keep contentType
+DJ_SET after localize.
 A track only imports when downloads are enabled for it on hearthis.at; the rest
 are listed as "not downloadable" (turn downloads on there, then run again).
 Needs a token with the write scope.
+Scripting: exits 1 when any row failed, is missing a page URL, or --wait timed
+out. Prefer --json for machine-readable rows.
+  --content-type  Only DJ_SET, TRACK, EMBED, LIVE, or PODCAST embeds
+  --match <re>    Only titles matching this regex (case-insensitive)
   --dry-run       List the embeds without importing anything
-  --limit <n>     Only the first n embeds`,
+  --limit <n>     Only the first n matching embeds
+  --wait <sec>    Poll until imports leave processing (0 = do not wait)
+Examples:
+  tahti hearthis import-embeds --content-type DJ_SET --dry-run --json
+  tahti hearthis import-embeds --content-type DJ_SET --wait 3600 --json`,
     options: {
       ...JSON_OPTION,
       'dry-run': { type: 'boolean', default: false },
       limit: { type: 'string' },
+      'content-type': { type: 'string' },
+      match: { type: 'string' },
+      wait: { type: 'string' },
     },
     run: (config, { values }) =>
       runHearthisImportEmbeds(config, {
         dryRun: values['dry-run'],
         json: values.json,
         limit: values.limit ? Number.parseInt(values.limit, 10) : null,
+        contentType: values['content-type'] || null,
+        match: values.match || null,
+        wait: values.wait ? Number.parseInt(values.wait, 10) : 0,
       }),
   },
   {
