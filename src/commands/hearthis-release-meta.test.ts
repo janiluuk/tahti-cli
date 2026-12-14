@@ -123,6 +123,26 @@ describe('fetchHearthisCatalog', () => {
     expect(catalog.tracks).toHaveLength(3);
   });
 
+  it('keeps the tags and description the Tahti API now sends for Set tracks', async () => {
+    const body = fixture('tahti-hearthis-set-tracks.json');
+    body.tracks[0] = {
+      ...body.tracks[0],
+      tags: ['techno', ' ', 'x'.repeat(60)],
+      description: '  Live at Kaiku  ',
+    };
+    delete body.tracks[1].tags;
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, status: 200, json: async () => body }),
+    );
+    const catalog = await fetchHearthisCatalog(TEST_CONFIG, '378936-9675121');
+    expect(catalog.tracks[0].tags).toEqual(['techno', 'x'.repeat(40)]);
+    expect(catalog.tracks[0].description).toBe('Live at Kaiku');
+    expect(catalog.tracks[1].tags).toEqual([]);
+  });
+
   it('rejects input that is neither a Set nor a track', async () => {
     await expect(
       fetchHearthisCatalog(TEST_CONFIG, 'https://example.com/x/'),
