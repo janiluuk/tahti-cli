@@ -1,11 +1,9 @@
 // @ts-nocheck
-import { createWriteStream } from 'node:fs';
 import { access, mkdir, rename, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 
 import { apiGet, CliError } from '../api-client.js';
+import { streamToFile } from '../stream-to-file.js';
 import { sanitizePathSegment } from './hearthis-paths.js';
 
 export async function fetchSoundDownload(config, id) {
@@ -58,7 +56,7 @@ export async function runLibraryDownload(
   await mkdir(root, { recursive: true });
   const partial = `${target}.partial`;
   try {
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+    await streamToFile(response.body, partial);
     await rename(partial, target);
   } catch (error) {
     await unlink(partial).catch(() => {});

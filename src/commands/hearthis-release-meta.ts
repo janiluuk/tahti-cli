@@ -60,8 +60,7 @@ export function splitHearthisTags(value) {
 }
 
 /** One raw hearthis.at track in the shape the Tahti set-tracks route answers
- * (`toSetTrackResult` in tahti-org), plus the description, tags and BPM that
- * route leaves out. */
+ * (`toSetTrackResult` in tahti-org), plus the BPM that route leaves out. */
 export function mapHearthisTrack(track, position) {
   const downloadable =
     track.downloadable === '1' && Boolean(track.download_url);
@@ -139,7 +138,15 @@ export async function fetchHearthisCatalog(config, input, options = {}) {
     return fetchHearthisTrackCatalog(source.user, source.track, options);
   }
   const catalog = await fetchHearthisSetTracks(config, source.permalink);
-  return { kind: 'set', ...catalog };
+  return {
+    kind: 'set',
+    ...catalog,
+    tracks: catalog.tracks.map((track) => ({
+      ...track,
+      description: track.description?.trim() || null,
+      tags: splitHearthisTags((track.tags ?? []).join(',')),
+    })),
+  };
 }
 
 export function defaultReleaseType(trackCount) {

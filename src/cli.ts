@@ -83,6 +83,7 @@ import { runStats, STATS_RANGES } from './commands/stats.js';
 import { runTrack } from './commands/track.js';
 import { runWhoami } from './commands/whoami.js';
 import { runShell } from './shell/shell.js';
+import { failIfExitingEarly } from './stream-to-file.js';
 
 const JSON_OPTION = { json: { type: 'boolean', default: false } };
 
@@ -1456,6 +1457,7 @@ export async function main(argv) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  failIfExitingEarly();
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((error) => {

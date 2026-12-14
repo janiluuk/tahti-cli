@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { spawn } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
 import {
   mkdir,
   readdir,
@@ -11,11 +10,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 
 import { CliError, requireToken } from '../api-client.js';
 import { formatTable } from '../format.js';
+import { streamToFile } from '../stream-to-file.js';
 import {
   DOWNLOAD_LAYOUTS,
   extensionFromContentType,
@@ -347,7 +345,7 @@ async function downloadTrackFile(track, root, relativePathFor, { flac }) {
   const partial = `${absolutePath}.partial`;
   const source = convert ? `${absolutePath}.${extension}.partial` : partial;
   try {
-    await pipeline(Readable.fromWeb(response.body), createWriteStream(source));
+    await streamToFile(response.body, source);
     if (convert) {
       await encodeFlac(source, partial);
       await unlink(source);
@@ -571,10 +569,7 @@ async function saveArtwork(url, folder, { dryRun, force, sync, coverName }) {
         : 'jpg';
     const path = join(folder, `${coverName}.${ext}`);
     await mkdir(folder, { recursive: true });
-    await pipeline(
-      Readable.fromWeb(response.body),
-      createWriteStream(`${path}.partial`),
-    );
+    await streamToFile(response.body, `${path}.partial`);
     await rename(`${path}.partial`, path);
     if (existingPath && existingPath !== path) {
       await unlink(existingPath).catch(() => {});
