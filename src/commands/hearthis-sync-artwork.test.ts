@@ -159,9 +159,7 @@ describe('hearthis sync-artwork', () => {
     expect(body.coverArt).toEqual([
       expect.objectContaining({ soundId: 'sound-clean', status: 'set' }),
     ]);
-    expect(bannerCalls).toEqual([
-      '/api/me/sound/sound-clean/banner/from-url',
-    ]);
+    expect(bannerCalls).toEqual(['/api/me/sound/sound-clean/banner/from-url']);
     expect(result.exitCode).toBe(0);
   });
 

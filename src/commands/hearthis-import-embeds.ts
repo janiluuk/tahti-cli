@@ -78,7 +78,9 @@ function summarize(results) {
 }
 
 function exitCodeFor(results, { dryRun = false } = {}) {
-  if (dryRun) return 0;
+  if (dryRun) {
+    return 0;
+  }
   if (
     results.some(
       (row) =>
@@ -137,9 +139,13 @@ export async function waitForImportedEmbeds(
       processing.map((sound) => sound.id).filter((id) => pending.has(id)),
     );
     for (const id of [...pending]) {
-      if (!still.has(id)) pending.delete(id);
+      if (!still.has(id)) {
+        pending.delete(id);
+      }
     }
-    if (pending.size === 0) break;
+    if (pending.size === 0) {
+      break;
+    }
     log(
       `Waiting for ${pending.size} import${pending.size === 1 ? '' : 's'} to finish…`,
     );

@@ -177,14 +177,14 @@ export function libraryTitleKeys(track, { artistNames = [] } = {}) {
   for (const title of raw) {
     variants.push(cleanAlbumTrackTitle(title));
     for (const artist of artistNames) {
-      if (!artist) continue;
+      if (!artist) {
+        continue;
+      }
       variants.push(cleanAlbumTrackTitle(title, { artist }));
     }
   }
   return [
-    ...new Set(
-      variants.map((value) => normalizeTitle(value)).filter(Boolean),
-    ),
+    ...new Set(variants.map((value) => normalizeTitle(value)).filter(Boolean)),
   ];
 }
 
