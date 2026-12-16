@@ -268,12 +268,18 @@ last used, and which one is current. Needs a device session (\`tahti login
     path: ['sessions', 'revoke'],
     usage: 'tahti sessions revoke <id> | --all',
     summary: 'Sign out one session or every session',
-    details: `Calls DELETE /api/me/sessions/:id, or DELETE /api/me/sessions with --all.
+    details: `Calls DELETE /api/me/sessions/:id, or DELETE /api/me/sessions with --all --yes.
 Needs a device session.`,
-    options: { all: { type: 'boolean', default: false } },
+    options: {
+      all: { type: 'boolean', default: false },
+      yes: { type: 'boolean', default: false },
+    },
     positionals: 1,
     run: (config, { values, positionals }) =>
-      runSessionsRevoke(config, positionals[0], { all: values.all }),
+      runSessionsRevoke(config, positionals[0], {
+        all: values.all,
+        yes: values.yes,
+      }),
   },
   {
     path: ['library', 'list'],

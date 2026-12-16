@@ -45,9 +45,21 @@ export async function runStashDownload(
     throw new CliError(`${target} already exists. Add --force to replace it.`);
   }
 
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(download.url);
+  } catch {
+    throw new CliError('Download failed: invalid download URL.');
+  }
+  if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+    throw new CliError(
+      `Download failed: unsupported URL protocol ${parsedUrl.protocol}`,
+    );
+  }
+
   let response;
   try {
-    response = await fetch(download.url);
+    response = await fetch(parsedUrl.toString());
   } catch (error) {
     throw new CliError(`Download failed: ${error?.message ?? error}`);
   }

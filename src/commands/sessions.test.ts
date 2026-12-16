@@ -52,10 +52,14 @@ describe('runSessionsRevoke', () => {
     );
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
 
+    await expect(
+      runSessionsRevoke(TEST_CONFIG, undefined, { all: true }),
+    ).rejects.toThrow('--yes');
+
     mockFetchJson({ message: 'Signed out everywhere' });
-    expect(await runSessionsRevoke(TEST_CONFIG, undefined, { all: true })).toBe(
-      'Signed out of all sessions.',
-    );
+    expect(
+      await runSessionsRevoke(TEST_CONFIG, undefined, { all: true, yes: true }),
+    ).toBe('Signed out of all sessions.');
   });
 
   it('rejects a missing id or conflicting flags', async () => {

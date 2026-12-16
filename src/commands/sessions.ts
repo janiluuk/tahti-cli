@@ -29,11 +29,20 @@ export async function runSessionsList(config, { json = false } = {}) {
   return formatSessionsTable(sessions);
 }
 
-export async function runSessionsRevoke(config, id, { all = false } = {}) {
+export async function runSessionsRevoke(
+  config,
+  id,
+  { all = false, yes = false } = {},
+) {
   if (all && id) {
     throw new CliError('Give a session id or --all, not both.');
   }
   if (all) {
+    if (!yes) {
+      throw new CliError(
+        'This signs out all active sessions, including this one. Add --yes to confirm.',
+      );
+    }
     await apiSendNoContent('DELETE', '/api/me/sessions', config);
     return 'Signed out of all sessions.';
   }
