@@ -65,7 +65,19 @@ import {
   filterSetsByTitle,
   runHearthisUserSets,
 } from './commands/hearthis-user-sets.js';
+import {
+  MAX_SOUNDCLOUD_TRACKS,
+  runImportSoundcloud,
+} from './commands/import-soundcloud.js';
+import {
+  MAX_SPOTIFY_TRACKS,
+  runImportSpotify,
+} from './commands/import-spotify.js';
 import { runImport } from './commands/import.js';
+import {
+  CLOUD_IMPORT_SOURCES,
+  runImportsJobs,
+} from './commands/imports-jobs.js';
 import { runLibraryDelete } from './commands/library-delete.js';
 import { runLibraryDownload } from './commands/library-download.js';
 import { runLibraryEdit } from './commands/library-edit.js';
@@ -123,6 +135,11 @@ import { runReleasesList } from './commands/releases-list.js';
 import { runReleasesShow } from './commands/releases-show.js';
 import { runSearch, SEARCH_PAGE_SIZE } from './commands/search.js';
 import { runSessionsList, runSessionsRevoke } from './commands/sessions.js';
+import {
+  runSoundcloudConnect,
+  runSoundcloudDisconnect,
+  runSoundcloudStatus,
+} from './commands/soundcloud.js';
 import { runSoundsUpload } from './commands/sounds-upload.js';
 import { runStashDownload } from './commands/stash-download.js';
 import { MAX_STASH_LIMIT, runStashList } from './commands/stash-list.js';
@@ -677,6 +694,152 @@ TAHTI_API_TOKEN and never sends it. Words after "search" form one query.
         page: values.page,
         limit: values.limit,
       }),
+  },
+  {
+    path: ['import', 'soundcloud'],
+    usage:
+      'tahti import soundcloud [--profile <url>] [--all | --track <id>...] [--limit <n>] [--dry-run] [--wait] [--json]',
+    summary:
+      'Queue your downloadable SoundCloud tracks for import into your library',
+    details: `Lists your connected SoundCloud account's downloadable tracks and queues
+selected ones for server-side download (POST /api/me/soundcloud/import, in
+batches of 20). With --profile it lists a public SoundCloud profile instead
+(uses your SoundCloud connection when present, else the server's app token).
+Connect first with \`tahti soundcloud connect\`.
+No --all/--track prints the list with ids; importing needs --all or --track.
+  --profile <url>  SoundCloud profile URL or handle
+  --all            Queue every listed track
+  --track <id>     Queue this track id; repeat for more
+  --limit <n>      At most 1-${MAX_SOUNDCLOUD_TRACKS} tracks (default: all listed)
+  --dry-run        Show what would be queued without sending
+  --wait           Wait for the import jobs to finish before returning`,
+    options: {
+      ...JSON_OPTION,
+      profile: { type: 'string' },
+      all: { type: 'boolean', default: false },
+      track: { type: 'string', multiple: true },
+      limit: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+      wait: { type: 'boolean', default: false },
+    },
+    run: (config, { values }) =>
+      runImportSoundcloud(config, {
+        profile: values.profile,
+        track: values.track,
+        all: values.all,
+        limit: values.limit,
+        dryRun: values['dry-run'],
+        wait: values.wait,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['import', 'spotify'],
+    usage:
+      'tahti import spotify [<url>] [--me | --search <q> | --artist <url> | --playlist <url>] --to <collection> [--all | --track <n|uri>...] [--limit <n>] [--dry-run] [--json]',
+    summary:
+      'Add Spotify tracks to a collection as embed-only sounds (no audio download)',
+    details: `Looks up tracks from a Spotify track, artist or playlist URL (or --me,
+--search, --artist, --playlist) and adds selected ones to one of your
+collections (POST /api/v1/imports/spotify/add). Tracks are embed-only
+references: Spotify audio is never downloaded. Needs a token with the write
+scope and a collection slug (or id) from \`tahti collections list\`.
+No --all/--track prints the list; importing needs --all or --track.
+  --to <collection>   Target collection slug or id (required to import)
+  --me                Use your linked Spotify artist profile
+  --search <q>        Search Spotify tracks
+  --artist <url>      A Spotify artist URL or id
+  --playlist <url>    A public Spotify playlist URL
+  --all               Add the first --limit tracks (default 50)
+  --track <n|uri>     Add track number from the list or a spotify:track URI; repeatable
+  --limit <n>         Max tracks to show/add, 1-${MAX_SPOTIFY_TRACKS} (default: 50)
+  --dry-run           Show what would be added without writing`,
+    options: {
+      ...JSON_OPTION,
+      to: { type: 'string' },
+      me: { type: 'boolean', default: false },
+      search: { type: 'string' },
+      artist: { type: 'string' },
+      playlist: { type: 'string' },
+      all: { type: 'boolean', default: false },
+      track: { type: 'string', multiple: true },
+      limit: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runImportSpotify(config, positionals[0], {
+        to: values.to,
+        me: values.me,
+        search: values.search,
+        artist: values.artist,
+        playlist: values.playlist,
+        all: values.all,
+        track: values.track,
+        limit: values.limit,
+        dryRun: values['dry-run'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['imports', 'jobs'],
+    usage:
+      'tahti imports jobs [<job-id>] [--source soundcloud|google-drive|hearthis] [--wait] [--json]',
+    summary: 'List recent SoundCloud/Google Drive cloud import jobs',
+    details: `Calls GET /api/me/cloud-import/jobs, newest first: source, file name,
+status, size and any error. With a job id, fetches that one job. --wait
+polls until every listed job is DONE or FAILED (10 minute limit).
+  --source <s>   Filter by ${CLOUD_IMPORT_SOURCES.map((entry) =>
+    entry.toLowerCase().replace(/_/g, '-'),
+  ).join(', ')}
+  --wait         Wait for queued/downloading jobs to finish`,
+    options: {
+      ...JSON_OPTION,
+      source: { type: 'string' },
+      wait: { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runImportsJobs(config, positionals[0], {
+        source: values.source,
+        wait: values.wait,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['soundcloud', 'status'],
+    usage: 'tahti soundcloud status [--json]',
+    summary:
+      'Show whether SoundCloud is connected and configured on the server',
+    details: `Calls GET /api/me/soundcloud: \`connected\` is whether your account has
+a stored SoundCloud token; \`configured\` is whether the server has OAuth set
+up so connecting can work.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudStatus(config, { json: values.json }),
+  },
+  {
+    path: ['soundcloud', 'connect'],
+    usage: 'tahti soundcloud connect [--json]',
+    summary: 'Show the browser URL to connect your SoundCloud account',
+    details: `SoundCloud OAuth has to be completed in a browser. Checks
+GET /api/me/soundcloud, then prints the dashboard import URL (or the API
+OAuth start URL when the API is not on an \`api.\` host). Sign in to Tahti in
+that browser first.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudConnect(config, { json: values.json }),
+  },
+  {
+    path: ['soundcloud', 'disconnect'],
+    usage: 'tahti soundcloud disconnect [--json]',
+    summary: 'Disconnect your SoundCloud account',
+    details: `Calls DELETE /api/me/soundcloud to clear the stored SoundCloud token.
+Queued import jobs fail until you reconnect. Needs a token with the write
+scope.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudDisconnect(config, { json: values.json }),
   },
   {
     path: ['import'],
@@ -2057,9 +2220,9 @@ function isHelpFlag(arg) {
 }
 
 function findCommand(argv) {
-  return COMMANDS.find((command) =>
+  return COMMANDS.filter((command) =>
     command.path.every((segment, index) => argv[index] === segment),
-  );
+  ).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
 function parseCommandArgs(command, args) {

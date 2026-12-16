@@ -61,6 +61,12 @@ describe('main', () => {
     expect(help).toContain('tahti tokens list');
     expect(help).toContain('tahti sessions list');
     expect(help).toContain('tahti stash download <id>');
+    expect(help).toContain('tahti import soundcloud');
+    expect(help).toContain('tahti import spotify');
+    expect(help).toContain('tahti imports jobs');
+    expect(help).toContain('tahti soundcloud status');
+    expect(help).toContain('tahti soundcloud connect');
+    expect(help).toContain('tahti soundcloud disconnect');
     expect(help).toContain('tahti users <query>');
     expect(help).toContain('tahti channel [<slug>]');
     expect(help).toContain('tahti shell');
@@ -89,6 +95,16 @@ describe('main', () => {
       coverUrl: 'https://img.example.test/c.jpg',
       releaseDate: '2026-12-01',
     });
+  });
+
+  it('routes import soundcloud to the SoundCloud importer, not local upload', async () => {
+    vi.stubEnv('TAHTI_API_TOKEN', 'tahti_test');
+    const fetchMock = mockFetchJson({ tracks: [] });
+    const code = await main(['import', 'soundcloud']);
+    expect(code).toBe(0);
+    expect(fetchCallUrl(fetchMock.mock.calls[0])).toBe(
+      'https://api.example.test/api/me/soundcloud/tracks',
+    );
   });
 
   it('posts a comment with the message words joined', async () => {
