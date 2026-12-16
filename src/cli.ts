@@ -15,11 +15,26 @@ import {
   runCollectionsCreate,
 } from './commands/collections-create.js';
 import {
+  COLLECTION_STYLES,
   runCollectionsAdd,
+  runCollectionsDelete,
+  runCollectionsEdit,
   runCollectionsRemove,
+  runCollectionsReorder,
 } from './commands/collections-edit.js';
 import { runCollectionsList } from './commands/collections-list.js';
 import { runCollectionsShow } from './commands/collections-show.js';
+import {
+  runCommentsAdd,
+  runCommentsDelete,
+  runCommentsInbox,
+  runCommentsList,
+} from './commands/comments.js';
+import {
+  runCharts,
+  runDiscoverLatest,
+  runDiscoverNew,
+} from './commands/discover.js';
 import {
   runDiscussionsEdit,
   runDiscussionsFollow,
@@ -30,6 +45,7 @@ import {
   runDiscussionsShow,
 } from './commands/discussions.js';
 import { runFeed } from './commands/feed.js';
+import { runFollow, runFollowers, runFollowing } from './commands/follow.js';
 import {
   DEFAULT_PROCESSING_WAIT_SEC,
   runHearthisCollection,
@@ -49,21 +65,57 @@ import {
   filterSetsByTitle,
   runHearthisUserSets,
 } from './commands/hearthis-user-sets.js';
+import {
+  MAX_SOUNDCLOUD_TRACKS,
+  runImportSoundcloud,
+} from './commands/import-soundcloud.js';
+import {
+  MAX_SPOTIFY_TRACKS,
+  runImportSpotify,
+} from './commands/import-spotify.js';
 import { runImport } from './commands/import.js';
+import {
+  CLOUD_IMPORT_SOURCES,
+  runImportsJobs,
+} from './commands/imports-jobs.js';
 import { runLibraryDelete } from './commands/library-delete.js';
 import { runLibraryDownload } from './commands/library-download.js';
 import { runLibraryEdit } from './commands/library-edit.js';
+import {
+  INSIGHTS_PERIODS,
+  runLibraryInsights,
+} from './commands/library-insights.js';
 import { LIBRARY_SORTS, runLibraryList } from './commands/library-list.js';
 import { runLibraryProcessing } from './commands/library-processing.js';
+import { runLibraryRetry } from './commands/library-retry.js';
+import {
+  runLibraryRevokeShare,
+  runLibraryShare,
+  runLibraryShares,
+} from './commands/library-shares.js';
 import { runLibraryShow } from './commands/library-show.js';
 import { MAX_LIKES_LIMIT, runLikes, runSetLiked } from './commands/likes.js';
+import { runListening } from './commands/listening.js';
 import { runLogin, runLogout } from './commands/login.js';
 import { MAX_MENTIONS_LIMIT, runMentions } from './commands/mentions.js';
-import { runMessagesList, runMessagesSend } from './commands/messages.js';
+import {
+  MAX_MESSAGE_LIMIT,
+  runMessagesList,
+  runMessagesSend,
+  runMessagesShow,
+} from './commands/messages.js';
 import { runNotificationsList } from './commands/notifications-list.js';
+import {
+  runNotificationsPrefs,
+  runNotificationsUnread,
+} from './commands/notifications-prefs.js';
 import { runNotificationsRead } from './commands/notifications-read.js';
 import { runPurchases } from './commands/purchases.js';
 import { runReleasesAddTracks } from './commands/releases-add-tracks.js';
+import {
+  runReleasesAnalytics,
+  runReleasesExport,
+} from './commands/releases-analytics.js';
 import {
   MAX_RELEASE_TRACKS,
   RELEASE_TYPES,
@@ -74,13 +126,32 @@ import {
   runReleasesEdit,
   SMART_LINK_SERVICES,
 } from './commands/releases-edit.js';
+import {
+  MAX_LATEST_RELEASES,
+  RELEASE_LATEST_TYPES,
+  runReleasesLatest,
+} from './commands/releases-latest.js';
 import { runReleasesList } from './commands/releases-list.js';
 import { runReleasesShow } from './commands/releases-show.js';
 import { runSearch, SEARCH_PAGE_SIZE } from './commands/search.js';
+import { runSessionsList, runSessionsRevoke } from './commands/sessions.js';
+import {
+  runSoundcloudConnect,
+  runSoundcloudDisconnect,
+  runSoundcloudStatus,
+} from './commands/soundcloud.js';
 import { runSoundsUpload } from './commands/sounds-upload.js';
+import { runStashDownload } from './commands/stash-download.js';
 import { MAX_STASH_LIMIT, runStashList } from './commands/stash-list.js';
+import { runStashRevokeShare, runStashShare } from './commands/stash-share.js';
 import { runStats, STATS_RANGES } from './commands/stats.js';
+import {
+  runTokensCreate,
+  runTokensList,
+  runTokensRevoke,
+} from './commands/tokens.js';
 import { runTrack } from './commands/track.js';
+import { runUsersSearch } from './commands/users.js';
 import { runWhoami } from './commands/whoami.js';
 import { runShell } from './shell/shell.js';
 import { failIfExitingEarly } from './stream-to-file.js';
@@ -138,6 +209,78 @@ should keep using a personal API token for now.
 you revoke them at tahti.live → Settings → Account → API tokens.`,
     options: {},
     run: () => runLogout(),
+  },
+  {
+    path: ['tokens', 'list'],
+    usage: 'tahti tokens list [--json]',
+    summary: 'List your personal API tokens (never the secret)',
+    details: `Calls GET /api/me/api-tokens. Shows id, name, prefix, scopes and dates.
+Needs a device session (\`tahti login --device\`); a personal API token cannot
+manage tokens.`,
+    options: JSON_OPTION,
+    run: (config, { values }) => runTokensList(config, { json: values.json }),
+  },
+  {
+    path: ['tokens', 'create'],
+    usage:
+      'tahti tokens create <name> [--scope read,write] [--write] [--expires-days <n>] [--json]',
+    summary: 'Create a personal API token and print it once',
+    details: `Calls POST /api/me/api-tokens. The plaintext token is only ever in this
+response; save it with \`tahti login --token <token>\`. Needs a device session.
+  --scope <list>         read, write or read,write (default: read)
+  --write                Shortcut for --scope read,write
+  --expires-days <n>     Expire after 1-3650 days (default: never)`,
+    options: {
+      ...JSON_OPTION,
+      scope: { type: 'string' },
+      write: { type: 'boolean', default: false },
+      'expires-days': { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runTokensCreate(config, positionals[0], {
+        scope: values.scope,
+        write: values.write,
+        expiresDays: values['expires-days'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['tokens', 'revoke'],
+    usage: 'tahti tokens revoke <id>',
+    summary: 'Revoke one of your personal API tokens',
+    details: `Calls DELETE /api/me/api-tokens/:id. The token stops working immediately.
+Needs a device session.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) => runTokensRevoke(config, positionals[0]),
+  },
+  {
+    path: ['sessions', 'list'],
+    usage: 'tahti sessions list [--json]',
+    summary: 'List signed-in sessions on your account',
+    details: `Calls GET /api/me/sessions: device, IP, country, when it started and was
+last used, and which one is current. Needs a device session (\`tahti login
+--device\`); a personal API token cannot list sessions.`,
+    options: JSON_OPTION,
+    run: (config, { values }) => runSessionsList(config, { json: values.json }),
+  },
+  {
+    path: ['sessions', 'revoke'],
+    usage: 'tahti sessions revoke <id> | --all',
+    summary: 'Sign out one session or every session',
+    details: `Calls DELETE /api/me/sessions/:id, or DELETE /api/me/sessions with --all --yes.
+Needs a device session.`,
+    options: {
+      all: { type: 'boolean', default: false },
+      yes: { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runSessionsRevoke(config, positionals[0], {
+        all: values.all,
+        yes: values.yes,
+      }),
   },
   {
     path: ['library', 'list'],
@@ -252,6 +395,78 @@ is saved under the name the API gives, made safe for the file system.
       }),
   },
   {
+    path: ['library', 'retry'],
+    usage: 'tahti library retry <id> [--json]',
+    summary: 'Queue a failed or stalled sound for processing again',
+    details: `Calls POST /api/me/sound/:id/retry-processing. Only a sound in ERROR or
+stuck in PENDING for over 30 minutes can be retried. Needs the write scope.`,
+    options: JSON_OPTION,
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runLibraryRetry(config, positionals[0], { json: values.json }),
+  },
+  {
+    path: ['library', 'insights'],
+    usage: 'tahti library insights <id> [--period 7d|30d|all] [--json]',
+    summary: 'Show downloads, countries and listener patterns for one sound',
+    details: `Calls GET /api/me/sound/:id/insights: total downloads/plays, downloads
+by country, daily downloads and unique-listener patterns.
+  --period <p>   One of: ${INSIGHTS_PERIODS.join(', ')} (default: 30d)`,
+    options: { ...JSON_OPTION, period: { type: 'string' } },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runLibraryInsights(config, positionals[0], {
+        period: values.period,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['library', 'share'],
+    usage:
+      'tahti library share <id> [--user <username>] [--permission read|download] [--expires-days <n>] [--json]',
+    summary: 'Create a keyed share link for one of your sounds',
+    details: `Calls POST /api/me/sound/:id/share. Prints the share token once and the
+/t/:id?key= link. Needs the write scope.
+  --user <username>    Only this user may use the link
+  --permission <p>     read or download (default: read)
+  --expires-days <n>   Expire after 1-365 days (default: never)`,
+    options: {
+      ...JSON_OPTION,
+      user: { type: 'string' },
+      permission: { type: 'string' },
+      'expires-days': { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runLibraryShare(config, positionals[0], {
+        user: values.user,
+        permission: values.permission,
+        expiresDays: values['expires-days'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['library', 'shares'],
+    usage: 'tahti library shares <id> [--json]',
+    summary: 'List active share links for one of your sounds',
+    details:
+      'Calls GET /api/me/sound/:id/shares. The table includes share tokens.',
+    options: JSON_OPTION,
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runLibraryShares(config, positionals[0], { json: values.json }),
+  },
+  {
+    path: ['library', 'revoke-share'],
+    usage: 'tahti library revoke-share <share-id>',
+    summary: 'Revoke a keyed share link',
+    details: `Calls DELETE /api/me/sound/shares/:shareId. Needs the write scope.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) =>
+      runLibraryRevokeShare(config, positionals[0]),
+  },
+  {
     path: ['releases', 'list'],
     usage: 'tahti releases list [--page <n>] [--limit <n>] [--json]',
     summary: 'List your releases (albums, EPs, singles)',
@@ -355,6 +570,117 @@ given, titled after the sound. Prints the release with its new tracklist;
       runReleasesAddTracks(config, positionals[0], values),
   },
   {
+    path: ['releases', 'analytics'],
+    usage: 'tahti releases analytics <id> [--json]',
+    summary: 'Show smart-link views and store clicks for a release',
+    details: `Calls GET /api/me/releases/:id/analytics: smart-link views, total store
+clicks and clicks per store.`,
+    options: JSON_OPTION,
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runReleasesAnalytics(config, positionals[0], { json: values.json }),
+  },
+  {
+    path: ['releases', 'export'],
+    usage: 'tahti releases export <id> [--out <file>] [--json]',
+    summary: 'Export a release pack as JSON',
+    details: `Calls GET /api/me/releases/:id/export.json. Without --out the JSON is
+printed; with --out it is written to that file (parent folders are created).`,
+    options: {
+      ...JSON_OPTION,
+      out: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runReleasesExport(config, positionals[0], {
+        out: values.out,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['releases', 'latest'],
+    usage: 'tahti releases latest [--type <list>] [--limit <n>] [--json]',
+    summary: 'List the newest published releases across Tahti',
+    details: `Calls GET /api/releases/latest (public, no token needed). Chronological,
+not ranked by listens.
+  --type <list>   Comma list of: ${RELEASE_LATEST_TYPES.join(', ')}
+  --limit <n>     How many, 1-${MAX_LATEST_RELEASES} (default: 10)`,
+    options: {
+      ...JSON_OPTION,
+      type: { type: 'string' },
+      limit: { type: 'string' },
+    },
+    run: (config, { values }) =>
+      runReleasesLatest(config, {
+        type: values.type,
+        limit: values.limit,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['discover'],
+    usage:
+      'tahti discover [latest|new] [--genre <g>] [--content-type <list>] [--limit <n>] [--json]',
+    summary: 'Browse newest public tracks or picks you have not heard yet',
+    details: `Default (\`latest\`) calls GET /api/discover/latest-tracks (public): newest
+public tracks. \`new\` calls GET /api/discover/new-to-you: unheard tracks
+matching your follow/listen genres (needs a token).
+  --genre <g>           Filter latest tracks by genre
+  --content-type <list> Comma list: ${['LIVE', 'TRACK', 'DJ_SET', 'PODCAST', 'REMIX', 'SHOW', 'EPISODE', 'CLIP', 'EMBED'].join(', ')}
+  --limit <n>           How many, 1-50`,
+    options: {
+      ...JSON_OPTION,
+      genre: { type: 'string' },
+      'content-type': { type: 'string' },
+      limit: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) => {
+      const mode = (positionals[0] || 'latest').toLowerCase();
+      if (mode === 'new') {
+        return runDiscoverNew(config, {
+          limit: values.limit,
+          json: values.json,
+        });
+      }
+      if (mode !== 'latest') {
+        throw new CliError('Unknown discover mode. Use latest or new.');
+      }
+      return runDiscoverLatest(config, {
+        genre: values.genre,
+        contentType: values['content-type'],
+        limit: values.limit,
+        json: values.json,
+      });
+    },
+  },
+  {
+    path: ['charts'],
+    usage:
+      'tahti charts [--period week|month|half-year|all-time] [--genre <g>] [--content-type <list>] [--loved] [--json]',
+    summary: 'Show the most listened or most loved tracks right now',
+    details: `Calls GET /api/top-lists (public), or /api/top-lists/loved with --loved.
+  --period <p>          week, month, half-year or all-time (default: week)
+  --genre <g>           Filter by genre
+  --content-type <list> Filter by content type
+  --loved               Rank by loves instead of listens`,
+    options: {
+      ...JSON_OPTION,
+      period: { type: 'string' },
+      genre: { type: 'string' },
+      'content-type': { type: 'string' },
+      loved: { type: 'boolean', default: false },
+    },
+    run: (config, { values }) =>
+      runCharts(config, {
+        period: values.period,
+        genre: values.genre,
+        contentType: values['content-type'],
+        loved: values.loved,
+        json: values.json,
+      }),
+  },
+  {
     path: ['search'],
     usage: 'tahti search <query> [--page <n>] [--limit <n>] [--json]',
     summary: 'Search public tracks by title',
@@ -375,6 +701,152 @@ TAHTI_API_TOKEN and never sends it. Words after "search" form one query.
         page: values.page,
         limit: values.limit,
       }),
+  },
+  {
+    path: ['import', 'soundcloud'],
+    usage:
+      'tahti import soundcloud [--profile <url>] [--all | --track <id>...] [--limit <n>] [--dry-run] [--wait] [--json]',
+    summary:
+      'Queue your downloadable SoundCloud tracks for import into your library',
+    details: `Lists your connected SoundCloud account's downloadable tracks and queues
+selected ones for server-side download (POST /api/me/soundcloud/import, in
+batches of 20). With --profile it lists a public SoundCloud profile instead
+(uses your SoundCloud connection when present, else the server's app token).
+Connect first with \`tahti soundcloud connect\`.
+No --all/--track prints the list with ids; importing needs --all or --track.
+  --profile <url>  SoundCloud profile URL or handle
+  --all            Queue every listed track
+  --track <id>     Queue this track id; repeat for more
+  --limit <n>      At most 1-${MAX_SOUNDCLOUD_TRACKS} tracks (default: all listed)
+  --dry-run        Show what would be queued without sending
+  --wait           Wait for the import jobs to finish before returning`,
+    options: {
+      ...JSON_OPTION,
+      profile: { type: 'string' },
+      all: { type: 'boolean', default: false },
+      track: { type: 'string', multiple: true },
+      limit: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+      wait: { type: 'boolean', default: false },
+    },
+    run: (config, { values }) =>
+      runImportSoundcloud(config, {
+        profile: values.profile,
+        track: values.track,
+        all: values.all,
+        limit: values.limit,
+        dryRun: values['dry-run'],
+        wait: values.wait,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['import', 'spotify'],
+    usage:
+      'tahti import spotify [<url>] [--me | --search <q> | --artist <url> | --playlist <url>] --to <collection> [--all | --track <n|uri>...] [--limit <n>] [--dry-run] [--json]',
+    summary:
+      'Add Spotify tracks to a collection as embed-only sounds (no audio download)',
+    details: `Looks up tracks from a Spotify track, artist or playlist URL (or --me,
+--search, --artist, --playlist) and adds selected ones to one of your
+collections (POST /api/v1/imports/spotify/add). Tracks are embed-only
+references: Spotify audio is never downloaded. Needs a token with the write
+scope and a collection slug (or id) from \`tahti collections list\`.
+No --all/--track prints the list; importing needs --all or --track.
+  --to <collection>   Target collection slug or id (required to import)
+  --me                Use your linked Spotify artist profile
+  --search <q>        Search Spotify tracks
+  --artist <url>      A Spotify artist URL or id
+  --playlist <url>    A public Spotify playlist URL
+  --all               Add the first --limit tracks (default 50)
+  --track <n|uri>     Add track number from the list or a spotify:track URI; repeatable
+  --limit <n>         Max tracks to show/add, 1-${MAX_SPOTIFY_TRACKS} (default: 50)
+  --dry-run           Show what would be added without writing`,
+    options: {
+      ...JSON_OPTION,
+      to: { type: 'string' },
+      me: { type: 'boolean', default: false },
+      search: { type: 'string' },
+      artist: { type: 'string' },
+      playlist: { type: 'string' },
+      all: { type: 'boolean', default: false },
+      track: { type: 'string', multiple: true },
+      limit: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runImportSpotify(config, positionals[0], {
+        to: values.to,
+        me: values.me,
+        search: values.search,
+        artist: values.artist,
+        playlist: values.playlist,
+        all: values.all,
+        track: values.track,
+        limit: values.limit,
+        dryRun: values['dry-run'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['imports', 'jobs'],
+    usage:
+      'tahti imports jobs [<job-id>] [--source soundcloud|google-drive|hearthis] [--wait] [--json]',
+    summary: 'List recent SoundCloud/Google Drive cloud import jobs',
+    details: `Calls GET /api/me/cloud-import/jobs, newest first: source, file name,
+status, size and any error. With a job id, fetches that one job. --wait
+polls until every listed job is DONE or FAILED (10 minute limit).
+  --source <s>   Filter by ${CLOUD_IMPORT_SOURCES.map((entry) =>
+    entry.toLowerCase().replace(/_/g, '-'),
+  ).join(', ')}
+  --wait         Wait for queued/downloading jobs to finish`,
+    options: {
+      ...JSON_OPTION,
+      source: { type: 'string' },
+      wait: { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runImportsJobs(config, positionals[0], {
+        source: values.source,
+        wait: values.wait,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['soundcloud', 'status'],
+    usage: 'tahti soundcloud status [--json]',
+    summary:
+      'Show whether SoundCloud is connected and configured on the server',
+    details: `Calls GET /api/me/soundcloud: \`connected\` is whether your account has
+a stored SoundCloud token; \`configured\` is whether the server has OAuth set
+up so connecting can work.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudStatus(config, { json: values.json }),
+  },
+  {
+    path: ['soundcloud', 'connect'],
+    usage: 'tahti soundcloud connect [--json]',
+    summary: 'Show the browser URL to connect your SoundCloud account',
+    details: `SoundCloud OAuth has to be completed in a browser. Checks
+GET /api/me/soundcloud, then prints the dashboard import URL (or the API
+OAuth start URL when the API is not on an \`api.\` host). Sign in to Tahti in
+that browser first.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudConnect(config, { json: values.json }),
+  },
+  {
+    path: ['soundcloud', 'disconnect'],
+    usage: 'tahti soundcloud disconnect [--json]',
+    summary: 'Disconnect your SoundCloud account',
+    details: `Calls DELETE /api/me/soundcloud to clear the stored SoundCloud token.
+Queued import jobs fail until you reconnect. Needs a token with the write
+scope.`,
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runSoundcloudDisconnect(config, { json: values.json }),
   },
   {
     path: ['import'],
@@ -939,6 +1411,46 @@ token with the write scope. Get ids from \`tahti notifications list\`.
       runNotificationsRead(config, positionals[0], { all: values.all }),
   },
   {
+    path: ['notifications', 'prefs'],
+    usage:
+      'tahti notifications prefs [--money-email on|off] [--money-inapp on|off] [--listener-email on|off] [--weekly-recap on|off] [--studio-jobs on|off] [--json]',
+    summary: 'Show or change your notification preferences',
+    details: `Calls GET /api/me/notification-preferences, or PATCH when you pass any
+on/off flag. With no flags it shows the current settings.
+  --money-email on|off      Email about money moves (sales, payouts)
+  --money-inapp on|off      In-app money move notifications
+  --listener-email on|off   Email about listener activity
+  --weekly-recap on|off     Weekly recap email
+  --studio-jobs on|off      In-app studio job notifications`,
+    options: {
+      ...JSON_OPTION,
+      'money-email': { type: 'string' },
+      'money-inapp': { type: 'string' },
+      'listener-email': { type: 'string' },
+      'weekly-recap': { type: 'string' },
+      'studio-jobs': { type: 'string' },
+    },
+    run: (config, { values }) =>
+      runNotificationsPrefs(config, {
+        moneyEmail: values['money-email'],
+        moneyInapp: values['money-inapp'],
+        listenerEmail: values['listener-email'],
+        weeklyRecap: values['weekly-recap'],
+        studioJobs: values['studio-jobs'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['notifications', 'unread'],
+    usage: 'tahti notifications unread [--json]',
+    summary: 'Count your unread notifications in total and per kind',
+    details:
+      'Calls GET /api/me/notifications/unread-counts: social, music, money, governance and other.',
+    options: JSON_OPTION,
+    run: (config, { values }) =>
+      runNotificationsUnread(config, { json: values.json }),
+  },
+  {
     path: ['stats'],
     usage: 'tahti stats [--range <days>] [--json]',
     summary: 'Show your plays, downloads, followers and top tracks',
@@ -1127,6 +1639,28 @@ mark anything read.`,
     run: (config, { values }) => runMessagesList(config, { json: values.json }),
   },
   {
+    path: ['messages', 'show'],
+    usage:
+      'tahti messages show <conversation-id> [--before <id>] [--limit <n>] [--json]',
+    summary: 'Read one direct-message conversation',
+    details: `Calls GET /api/me/messages/conversations/:id, oldest message first.
+Reading the newest page marks the conversation read.
+  --before <id>   Messages older than this message id or ISO date-time
+  --limit <n>     Messages per page, 1-${MAX_MESSAGE_LIMIT}`,
+    options: {
+      ...JSON_OPTION,
+      before: { type: 'string' },
+      limit: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runMessagesShow(config, positionals[0], {
+        before: values.before,
+        limit: values.limit,
+        json: values.json,
+      }),
+  },
+  {
     path: ['messages', 'send'],
     usage: 'tahti messages send <username> <message...>',
     summary: 'Send a direct message',
@@ -1140,6 +1674,79 @@ characters. Needs a token with the write scope.`,
       runMessagesSend(config, positionals[0], positionals.slice(1)),
   },
   {
+    path: ['comments', 'list'],
+    usage: 'tahti comments list <track|channel|event> <id> [--json]',
+    summary: 'List comments on a track, channel or event',
+    details: `Calls GET /api/comments/{track|channel|event}/:id. For channels, <id> is
+the channel slug. Public; no token needed.`,
+    options: JSON_OPTION,
+    positionals: 2,
+    run: (config, { values, positionals }) =>
+      runCommentsList(config, positionals[0], positionals[1], {
+        json: values.json,
+      }),
+  },
+  {
+    path: ['comments', 'add'],
+    usage:
+      'tahti comments add <track|channel|event> <id> <message...> [--reply <comment-id>] [--question] [--json]',
+    summary: 'Post a comment or reply on a track, channel or event',
+    details: `Calls POST /api/comments/{track|channel|event}/:id. Needs the write scope.
+  --reply <id>   Reply under this top-level comment
+  --question     Mark the comment as a question for the artist`,
+    options: {
+      ...JSON_OPTION,
+      reply: { type: 'string' },
+      question: { type: 'boolean', default: false },
+    },
+    positionals: Infinity,
+    run: (config, { values, positionals }) =>
+      runCommentsAdd(
+        config,
+        positionals[0],
+        positionals[1],
+        positionals.slice(2),
+        {
+          reply: values.reply,
+          question: values.question,
+          json: values.json,
+        },
+      ),
+  },
+  {
+    path: ['comments', 'delete'],
+    usage: 'tahti comments delete <comment-id>',
+    summary: 'Delete a comment you wrote or own',
+    details: `Calls DELETE /api/comments/:id. Needs the write scope.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) => runCommentsDelete(config, positionals[0]),
+  },
+  {
+    path: ['comments', 'inbox'],
+    usage:
+      'tahti comments inbox [--filter all|questions|unanswered] [--limit <n>] [--seen] [--json]',
+    summary: 'Read the artist comments/questions inbox',
+    details: `Calls GET /api/me/comments/inbox: comments on your tracks, channel and
+events, unanswered questions first. \`--seen\` marks the inbox read instead.
+  --filter <f>   all, questions or unanswered (default: all)
+  --limit <n>    How many, 1-100 (default: 50)
+  --seen         Mark everything seen (POST /api/me/comments/inbox/seen)`,
+    options: {
+      ...JSON_OPTION,
+      filter: { type: 'string' },
+      limit: { type: 'string' },
+      seen: { type: 'boolean', default: false },
+    },
+    run: (config, { values }) =>
+      runCommentsInbox(config, {
+        filter: values.filter,
+        limit: values.limit,
+        seen: values.seen,
+        json: values.json,
+      }),
+  },
+  {
     path: ['feed'],
     usage: 'tahti feed [--limit <n>] [--json]',
     summary: 'Show recent posts, tracks and releases from artists you follow',
@@ -1149,6 +1756,67 @@ characters. Needs a token with the write scope.`,
     options: { ...JSON_OPTION, limit: { type: 'string' } },
     run: (config, { values }) =>
       runFeed(config, { json: values.json, limit: values.limit }),
+  },
+  {
+    path: ['follow'],
+    usage: 'tahti follow <username>',
+    summary: 'Follow an artist',
+    details: `Calls POST /api/v1/artists/:username/follow and prints the follower count.
+Needs a token with the write scope.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) =>
+      runFollow(config, positionals[0], { follow: true }),
+  },
+  {
+    path: ['unfollow'],
+    usage: 'tahti unfollow <username>',
+    summary: 'Stop following an artist',
+    details: `Calls DELETE /api/v1/artists/:username/follow. Needs a token with the
+write scope.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) =>
+      runFollow(config, positionals[0], { follow: false }),
+  },
+  {
+    path: ['following'],
+    usage: 'tahti following [<username>] [--offset <n>] [--json]',
+    summary: 'List the artists an account follows',
+    details: `Calls GET /api/v1/artists/:username/following. Without a username, lists
+your own follows. The artist may have hidden the list, which shows as empty.
+  --offset <n>   Skip the first n accounts (30 per page)`,
+    options: {
+      ...JSON_OPTION,
+      offset: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runFollowing(config, {
+        username: positionals[0],
+        offset: values.offset,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['followers'],
+    usage: 'tahti followers [<username>] [--offset <n>] [--json]',
+    summary: 'List the followers of an account',
+    details: `Calls GET /api/v1/artists/:username/followers. Without a username, lists
+the followers of your own account. An artist may hide the list, which shows
+as empty.
+  --offset <n>   Skip the first n accounts (30 per page)`,
+    options: {
+      ...JSON_OPTION,
+      offset: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runFollowers(config, {
+        username: positionals[0],
+        offset: values.offset,
+        json: values.json,
+      }),
   },
   {
     path: ['like'],
@@ -1186,6 +1854,18 @@ listed. The table leaves out the signed playback links; --json has them.
       runLikes(config, { json: values.json, limit: values.limit }),
   },
   {
+    path: ['listening'],
+    usage: 'tahti listening [--range 7|30|all] [--json]',
+    summary:
+      'Show your listening minutes and top artists/tracks across devices',
+    details: `Calls GET /api/me/listening: total minutes, listens, and the top artists
+and tracks by time across all your devices. Sourced from player heartbeats.
+  --range <r>   One of: 7, 30, all (default: 30)`,
+    options: { ...JSON_OPTION, range: { type: 'string' } },
+    run: (config, { values }) =>
+      runListening(config, { range: values.range, json: values.json }),
+  },
+  {
     path: ['stash', 'list'],
     usage: 'tahti stash list [--page <n>] [--limit <n>] [--json]',
     summary: 'List the files in your private stash (stems, masters)',
@@ -1205,6 +1885,67 @@ prints the API response, share tokens included.
         page: values.page,
         limit: values.limit,
       }),
+  },
+  {
+    path: ['stash', 'download'],
+    usage: 'tahti stash download <id> [--out <dir>] [--force] [--url] [--json]',
+    summary: 'Download a file from your private stash',
+    details: `Calls GET /api/me/stash/:id/download for a short-lived link and saves the
+file (stems, masters and other stash files) in --out.
+  --out <dir>    Where to save (default: current directory)
+  --force        Replace an existing file
+  --url          Print the signed download link instead of saving`,
+    options: {
+      ...JSON_OPTION,
+      out: { type: 'string' },
+      force: { type: 'boolean', default: false },
+      url: { type: 'boolean', default: false },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runStashDownload(config, positionals[0], {
+        outDir: values.out,
+        force: values.force,
+        url: values.url,
+        json: values.json,
+      }),
+  },
+  {
+    path: ['stash', 'share'],
+    usage:
+      'tahti stash share <id> [--user <username>] [--permission read|download] [--expires-days <n>] [--json]',
+    summary: 'Create a share link for a stash file',
+    details: `Calls POST /api/me/stash/:id/share. Returns the share token once; grant it
+to a user or leave it open for anyone with the token. Needs a token with the
+write scope.
+  --user <username>       Only this user may use the share
+  --permission <p>        read or download (default: read)
+  --expires-days <n>      Expire after 0-365 days (0 or omitted: never)`,
+    options: {
+      ...JSON_OPTION,
+      user: { type: 'string' },
+      permission: { type: 'string' },
+      'expires-days': { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runStashShare(config, positionals[0], {
+        user: values.user,
+        permission: values.permission,
+        expiresDays: values['expires-days'],
+        json: values.json,
+      }),
+  },
+  {
+    path: ['stash', 'revoke-share'],
+    usage: 'tahti stash revoke-share <share-id>',
+    summary: 'Revoke a stash share link',
+    details: `Calls DELETE /api/me/stash/shares/:shareId. Needs a token with the write
+scope.`,
+    options: {},
+    positionals: 1,
+    run: (config, { positionals }) =>
+      runStashRevokeShare(config, positionals[0]),
   },
   {
     path: ['collections', 'list'],
@@ -1253,6 +1994,72 @@ write scope.
       }),
   },
   {
+    path: ['collections', 'edit'],
+    usage:
+      'tahti collections edit <slug> [--name <t>] [--description <t>] [--style <s>] [--public|--private|--visibility <v>] [--cover-url <url>] [--genres <a,b>] [--release-date <YYYY-MM-DD>] [--collaborative on|off] [--featured on|off] [--json]',
+    summary:
+      'Change the name, details or visibility of one of your collections',
+    details: `Calls PATCH /api/me/collections/:slug with only the fields you give. Needs
+a token with the write scope.
+  --name <t>             New name (1-100 characters)
+  --description <t>      New description; "" clears it
+  --style <s>            One of: ${COLLECTION_STYLES.map((style) => style.toLowerCase().replace(/_/g, '-')).join(', ')}
+  --private              Draft: only you can see it
+  --public               Public on your profile
+  --visibility <v>       public, unlisted or draft
+  --cover-url <url>      Cover image URL; "" clears it
+  --genres <a,b>         Up to 5 genres (comma-separated)
+  --release-date <date>  Release date YYYY-MM-DD; "" clears it
+  --collaborative on|off Allow others to add tracks
+  --featured on|off      Mark as featured on your profile`,
+    options: {
+      ...JSON_OPTION,
+      name: { type: 'string' },
+      description: { type: 'string' },
+      style: { type: 'string' },
+      private: { type: 'boolean', default: false },
+      public: { type: 'boolean', default: false },
+      visibility: { type: 'string' },
+      'cover-url': { type: 'string' },
+      genres: { type: 'string' },
+      'release-date': { type: 'string' },
+      collaborative: { type: 'string' },
+      featured: { type: 'string' },
+    },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runCollectionsEdit(
+        config,
+        positionals[0],
+        {
+          name: values.name,
+          description: values.description,
+          style: values.style,
+          private: values.private,
+          public: values.public,
+          visibility: values.visibility,
+          coverUrl: values['cover-url'],
+          genres: values.genres,
+          releaseDate: values['release-date'],
+          collaborative: values.collaborative,
+          featured: values.featured,
+        },
+        { json: values.json },
+      ),
+  },
+  {
+    path: ['collections', 'delete'],
+    usage: 'tahti collections delete <slug> --yes',
+    summary: 'Delete one of your collections',
+    details: `Looks the collection up and, with --yes, calls DELETE /api/me/collections/:slug.
+The collection and its item list are removed; the tracks stay in your library.
+Needs a token with the write scope.`,
+    options: { yes: { type: 'boolean', default: false } },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runCollectionsDelete(config, positionals[0], { yes: values.yes }),
+  },
+  {
     path: ['collections', 'show'],
     usage: 'tahti collections show <slug> [--json]',
     summary: 'Show one of your collections with its items',
@@ -1297,6 +2104,24 @@ the write scope.`,
       runCollectionsRemove(config, positionals[0], positionals[1]),
   },
   {
+    path: ['collections', 'reorder'],
+    usage: 'tahti collections reorder <slug> <from> <to>',
+    summary: 'Move an item to another position in one of your collections',
+    details: `Fetches the collection, moves item <from> to position <to> (1-based, as
+numbered by \`tahti collections show\`) and calls PUT
+/api/me/collections/:slug/reorder with the new order. Needs a token with the
+write scope.`,
+    options: {},
+    positionals: 3,
+    run: (config, { positionals }) =>
+      runCollectionsReorder(
+        config,
+        positionals[0],
+        positionals[1],
+        positionals[2],
+      ),
+  },
+  {
     path: ['track'],
     usage: 'tahti track <id-or-link> [--json]',
     summary: 'Show a public track and its plays, likes and downloads',
@@ -1307,6 +2132,16 @@ release date and the public plays, likes, downloads and comments.`,
     positionals: 1,
     run: (config, { values, positionals }) =>
       runTrack(config, positionals[0], { json: values.json }),
+  },
+  {
+    path: ['users'],
+    usage: 'tahti users <query> [--json]',
+    summary: 'Search Tahti users by name or username',
+    details: `Calls GET /api/users/search?q= for people you can message or follow.`,
+    options: JSON_OPTION,
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runUsersSearch(config, positionals[0], { json: values.json }),
   },
   {
     path: ['channel'],
@@ -1392,9 +2227,9 @@ function isHelpFlag(arg) {
 }
 
 function findCommand(argv) {
-  return COMMANDS.find((command) =>
+  return COMMANDS.filter((command) =>
     command.path.every((segment, index) => argv[index] === segment),
-  );
+  ).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
 function parseCommandArgs(command, args) {

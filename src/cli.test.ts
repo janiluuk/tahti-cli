@@ -39,8 +39,99 @@ describe('main', () => {
     expect(help).toContain('tahti stats');
     expect(help).toContain('tahti collections list');
     expect(help).toContain('tahti collections show <slug>');
+    expect(help).toContain('tahti collections edit <slug>');
+    expect(help).toContain('tahti comments list <track|channel|event> <id>');
+    expect(help).toContain('tahti discover');
+    expect(help).toContain('tahti charts');
+    expect(help).toContain('tahti collections delete <slug> --yes');
+    expect(help).toContain('tahti collections reorder <slug> <from> <to>');
+    expect(help).toContain('tahti follow <username>');
+    expect(help).toContain('tahti followers [<username>]');
+    expect(help).toContain('tahti following [<username>]');
+    expect(help).toContain('tahti listening');
+    expect(help).toContain('tahti messages show <conversation-id>');
+    expect(help).toContain('tahti releases analytics <id>');
+    expect(help).toContain('tahti releases export <id>');
+    expect(help).toContain('tahti releases latest');
+    expect(help).toContain('tahti library insights <id>');
+    expect(help).toContain('tahti library share <id>');
+    expect(help).toContain('tahti library retry <id>');
+    expect(help).toContain('tahti notifications prefs');
+    expect(help).toContain('tahti notifications unread');
+    expect(help).toContain('tahti tokens list');
+    expect(help).toContain('tahti sessions list');
+    expect(help).toContain('tahti stash download <id>');
+    expect(help).toContain('tahti import soundcloud');
+    expect(help).toContain('tahti import spotify');
+    expect(help).toContain('tahti imports jobs');
+    expect(help).toContain('tahti soundcloud status');
+    expect(help).toContain('tahti soundcloud connect');
+    expect(help).toContain('tahti soundcloud disconnect');
+    expect(help).toContain('tahti users <query>');
     expect(help).toContain('tahti channel [<slug>]');
     expect(help).toContain('tahti shell');
+  });
+
+  it('maps kebab-case collection edit flags to the API body', async () => {
+    vi.stubEnv('TAHTI_API_TOKEN', 'tahti_test');
+    const fetchMock = mockFetchJson({
+      slug: 'late-night',
+      name: 'Late Night',
+      isPublic: true,
+    });
+    const code = await main([
+      'collections',
+      'edit',
+      'late-night',
+      '--release-date',
+      '2026-12-01',
+      '--cover-url',
+      'https://img.example.test/c.jpg',
+      '--public',
+    ]);
+    expect(code).toBe(0);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      visibility: 'PUBLIC',
+      coverUrl: 'https://img.example.test/c.jpg',
+      releaseDate: '2026-12-01',
+    });
+  });
+
+  it('routes import soundcloud to the SoundCloud importer, not local upload', async () => {
+    vi.stubEnv('TAHTI_API_TOKEN', 'tahti_test');
+    const fetchMock = mockFetchJson({ tracks: [] });
+    const code = await main(['import', 'soundcloud']);
+    expect(code).toBe(0);
+    expect(fetchCallUrl(fetchMock.mock.calls[0])).toBe(
+      'https://api.example.test/api/me/soundcloud/tracks',
+    );
+  });
+
+  it('posts a comment with the message words joined', async () => {
+    vi.stubEnv('TAHTI_API_TOKEN', 'tahti_test');
+    const fetchMock = mockFetchJson(
+      {
+        id: 'c1',
+        body: 'hello world',
+        authorUsername: 'me',
+        createdAt: '2026-12-16T00:00:00.000Z',
+      },
+      201,
+    );
+    const code = await main([
+      'comments',
+      'add',
+      'track',
+      's1',
+      'hello',
+      'world',
+      '--question',
+    ]);
+    expect(code).toBe(0);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      body: 'hello world',
+      isQuestion: true,
+    });
   });
 
   it('prints help and exits 0 with no arguments', async () => {

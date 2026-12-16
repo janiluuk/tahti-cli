@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchCallUrl, TEST_CONFIG } from '../test-helpers';
-import { runCollectionsAdd, runCollectionsRemove } from './collections-edit.js';
+import {
+  runCollectionsAdd,
+  runCollectionsDelete,
+  runCollectionsEdit,
+  runCollectionsRemove,
+  runCollectionsReorder,
+} from './collections-edit.js';
 
 function mockResponses(
   ...responses: Array<{ status: number; body?: unknown }>
@@ -115,5 +121,136 @@ describe('runCollectionsRemove', () => {
     await expect(
       runCollectionsRemove(TEST_CONFIG, 'late-night', 'x'),
     ).rejects.toThrow('Invalid item number');
+  });
+});
+
+describe('runCollectionsEdit', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('patches only the fields given', async () => {
+    const fetchMock = mockResponses({
+      status: 200,
+      body: {
+        slug: 'late-night',
+        name: 'Late Nights',
+        isPublic: false,
+        style: 'PLAYLIST',
+      },
+    });
+    const output = await runCollectionsEdit(TEST_CONFIG, 'late-night', {
+      name: 'Late Nights',
+      description: '',
+      private: true,
+      genres: 'house, techno',
+      collaborative: 'on',
+      releaseDate: '2026-12-01',
+    });
+    expect(output).toContain('Updated collection "Late Nights"');
+    expect(fetchCallUrl(fetchMock.mock.calls[0])).toBe(
+      'https://api.example.test/api/me/collections/late-night',
+    );
+    expect(fetchMock.mock.calls[0][1].method).toBe('PATCH');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      name: 'Late Nights',
+      description: null,
+      visibility: 'DRAFT',
+      genres: ['house', 'techno'],
+      collaborative: true,
+      releaseDate: '2026-12-01',
+    });
+  });
+
+  it('rejects empty edits, conflicting visibility and bad values', async () => {
+    await expect(
+      runCollectionsEdit(TEST_CONFIG, 'late-night', {}),
+    ).rejects.toThrow('at least one field');
+    await expect(
+      runCollectionsEdit(TEST_CONFIG, 'late-night', {
+        private: true,
+        public: true,
+      }),
+    ).rejects.toThrow('disagree');
+    await expect(
+      runCollectionsEdit(TEST_CONFIG, 'late-night', { style: 'nope' }),
+    ).rejects.toThrow('Invalid --style');
+    await expect(
+      runCollectionsEdit(TEST_CONFIG, 'late-night', {
+        releaseDate: '01/12/2026',
+      }),
+    ).rejects.toThrow('YYYY-MM-DD');
+    await expect(
+      runCollectionsEdit(TEST_CONFIG, 'late-night', {
+        genres: 'a,b,c,d,e,f',
+      }),
+    ).rejects.toThrow('at most 5 genres');
+  });
+});
+
+describe('runCollectionsDelete', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('stops without --yes and names the collection', async () => {
+    mockResponses({ status: 200, body: COLLECTION });
+    await expect(
+      runCollectionsDelete(TEST_CONFIG, 'late-night', {}),
+    ).rejects.toThrow('This deletes "Late Night" and its 2 items');
+  });
+
+  it('deletes with --yes', async () => {
+    const fetchMock = mockResponses(
+      { status: 200, body: COLLECTION },
+      { status: 204 },
+    );
+    expect(
+      await runCollectionsDelete(TEST_CONFIG, 'late-night', { yes: true }),
+    ).toBe('Deleted collection "Late Night".');
+    expect(fetchCallUrl(fetchMock.mock.calls[1])).toBe(
+      'https://api.example.test/api/me/collections/late-night',
+    );
+    expect(fetchMock.mock.calls[1][1].method).toBe('DELETE');
+  });
+});
+
+describe('runCollectionsReorder', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the new item id order', async () => {
+    const fetchMock = mockResponses(
+      { status: 200, body: COLLECTION },
+      {
+        status: 200,
+        body: {
+          items: [COLLECTION.items[1], COLLECTION.items[0]],
+        },
+      },
+    );
+    const output = await runCollectionsReorder(
+      TEST_CONFIG,
+      'late-night',
+      '1',
+      '2',
+    );
+    expect(output).toContain('Reordered "Late Night".');
+    expect(output).toContain('Afterhours EP');
+    expect(fetchCallUrl(fetchMock.mock.calls[1])).toBe(
+      'https://api.example.test/api/me/collections/late-night/reorder',
+    );
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      itemIds: ['ci_2', 'ci_1'],
+    });
+  });
+
+  it('rejects a position past the end', async () => {
+    mockResponses({ status: 200, body: COLLECTION });
+    await expect(
+      runCollectionsReorder(TEST_CONFIG, 'late-night', '1', '3'),
+    ).rejects.toThrow('positions run 1-2');
   });
 });
