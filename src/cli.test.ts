@@ -39,8 +39,46 @@ describe('main', () => {
     expect(help).toContain('tahti stats');
     expect(help).toContain('tahti collections list');
     expect(help).toContain('tahti collections show <slug>');
+    expect(help).toContain('tahti collections edit <slug>');
+    expect(help).toContain('tahti collections delete <slug> --yes');
+    expect(help).toContain('tahti collections reorder <slug> <from> <to>');
+    expect(help).toContain('tahti follow <username>');
+    expect(help).toContain('tahti following [<username>]');
+    expect(help).toContain('tahti listening');
+    expect(help).toContain('tahti messages show <conversation-id>');
+    expect(help).toContain('tahti releases analytics <id>');
+    expect(help).toContain('tahti releases export <id>');
+    expect(help).toContain('tahti tokens list');
+    expect(help).toContain('tahti sessions list');
+    expect(help).toContain('tahti stash download <id>');
+    expect(help).toContain('tahti users <query>');
     expect(help).toContain('tahti channel [<slug>]');
     expect(help).toContain('tahti shell');
+  });
+
+  it('maps kebab-case collection edit flags to the API body', async () => {
+    vi.stubEnv('TAHTI_API_TOKEN', 'tahti_test');
+    const fetchMock = mockFetchJson({
+      slug: 'late-night',
+      name: 'Late Night',
+      isPublic: true,
+    });
+    const code = await main([
+      'collections',
+      'edit',
+      'late-night',
+      '--release-date',
+      '2026-12-01',
+      '--cover-url',
+      'https://img.example.test/c.jpg',
+      '--public',
+    ]);
+    expect(code).toBe(0);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      visibility: 'PUBLIC',
+      coverUrl: 'https://img.example.test/c.jpg',
+      releaseDate: '2026-12-01',
+    });
   });
 
   it('prints help and exits 0 with no arguments', async () => {
