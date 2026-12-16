@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchCallUrl, mockFetchJson, TEST_CONFIG } from '../test-helpers';
-import { runFollow, runFollowing } from './follow.js';
+import { runFollow, runFollowers, runFollowing } from './follow.js';
 
 describe('runFollow', () => {
   afterEach(() => {
@@ -76,6 +76,35 @@ describe('runFollowing', () => {
     );
     expect(fetchCallUrl(fetchMock.mock.calls[1])).toBe(
       'https://api.example.test/api/v1/artists/yaniho/following',
+    );
+  });
+});
+
+describe('runFollowers', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists followers with paging hint', async () => {
+    const fetchMock = mockFetchJson({
+      users: [{ username: 'fan', displayName: 'Fan', avatarUrl: null }],
+      hasMore: true,
+    });
+    const output = await runFollowers(TEST_CONFIG, {
+      username: '@aurora',
+      offset: '30',
+    });
+    expect(fetchCallUrl(fetchMock.mock.calls[0])).toBe(
+      'https://api.example.test/api/v1/artists/aurora/followers?offset=30',
+    );
+    expect(output).toContain('fan');
+    expect(output).toContain('--offset');
+  });
+
+  it('explains an empty hidden list', async () => {
+    mockFetchJson({ users: [], hasMore: false });
+    expect(await runFollowers(TEST_CONFIG, { username: 'aurora' })).toBe(
+      '@aurora has no public followers.',
     );
   });
 });
