@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Stash**: `tahti stash download` (`--out`, `--force`, `--url`, `--json`), `share`, and `revoke-share`.
 - **Imports**: `tahti soundcloud` (`status`, `connect`, `disconnect`), `import soundcloud`, `import spotify`, and `imports jobs`.
 
+### Changed
+
+- README lists every one-shot command, including `discussions`, `track`, `like`/`unlike`, `hearthis user-sets`, and the `sessions revoke --all --yes` confirmation.
+
 ### Security
 
 - Require `--yes` confirmation for `tahti sessions revoke --all` to prevent accidentally signing out every active session.
