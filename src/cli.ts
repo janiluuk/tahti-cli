@@ -110,6 +110,7 @@ import {
   runNotificationsUnread,
 } from './commands/notifications-prefs.js';
 import { runNotificationsRead } from './commands/notifications-read.js';
+import { runPartiesList, runPartiesRemind } from './commands/parties.js';
 import { runPurchases } from './commands/purchases.js';
 import {
   runRadioNow,
@@ -714,6 +715,25 @@ matching your follow/listen genres (needs a token).
     positionals: 0,
     run: (config, { values }) =>
       runRadioStations(config, { json: values.json }),
+  },
+  {
+    path: ['parties', 'list'],
+    usage: 'tahti parties list [--json]',
+    summary: 'List upcoming listening parties',
+    details: 'Calls GET /api/v1/listening-parties (no login needed).',
+    options: { json: { type: 'boolean', default: false } },
+    positionals: 0,
+    run: (config, { values }) => runPartiesList(config, { json: values.json }),
+  },
+  {
+    path: ['parties', 'remind'],
+    usage: 'tahti parties remind <id> [--json]',
+    summary: 'Set a reminder for a listening party',
+    details: 'Calls POST /api/v1/listening-parties/:id/reminder.',
+    options: { json: { type: 'boolean', default: false } },
+    positionals: 1,
+    run: (config, { values, positionals }) =>
+      runPartiesRemind(config, positionals[0], { json: values.json }),
   },
   {
     path: ['search'],
