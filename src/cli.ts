@@ -111,6 +111,11 @@ import {
 } from './commands/notifications-prefs.js';
 import { runNotificationsRead } from './commands/notifications-read.js';
 import { runPurchases } from './commands/purchases.js';
+import {
+  runRadioNow,
+  runRadioSchedule,
+  runRadioStations,
+} from './commands/radio.js';
 import { runReleasesAddTracks } from './commands/releases-add-tracks.js';
 import {
   runReleasesAnalytics,
@@ -679,6 +684,36 @@ matching your follow/listen genres (needs a token).
         loved: values.loved,
         json: values.json,
       }),
+  },
+  {
+    path: ['radio', 'now'],
+    usage: 'tahti radio now [--json]',
+    summary: 'Show what is playing now on Tahti Radio',
+    details: 'Calls GET /api/v1/radio (no login needed).',
+    options: { json: { type: 'boolean', default: false } },
+    positionals: 0,
+    run: (config, { values }) => runRadioNow(config, { json: values.json }),
+  },
+  {
+    path: ['radio', 'schedule'],
+    usage: 'tahti radio schedule [--json]',
+    summary: 'List upcoming Tahti Radio shows',
+    details: 'Calls GET /api/v1/radio/slots (no login needed).',
+    options: { json: { type: 'boolean', default: false } },
+    positionals: 0,
+    run: (config, { values }) =>
+      runRadioSchedule(config, { json: values.json }),
+  },
+  {
+    path: ['radio', 'stations'],
+    usage: 'tahti radio stations [--json]',
+    summary: 'List enabled internet radio stations',
+    details:
+      'Calls GET /api/v1/internet-radio/presets/enabled (no login needed).',
+    options: { json: { type: 'boolean', default: false } },
+    positionals: 0,
+    run: (config, { values }) =>
+      runRadioStations(config, { json: values.json }),
   },
   {
     path: ['search'],
